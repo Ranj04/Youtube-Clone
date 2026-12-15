@@ -15,7 +15,7 @@ const postsRouter = require("./routes/posts");
 
 // Import middleware
 const { requireAuth, loadUser } = require("./middleware/auth");
-const { resolveSessionSecret } = require("./helpers/session");
+const { resolveSessionSecret, isProduction } = require("./helpers/session");
 
 // Fails closed (throws) in production when SESSION_SECRET is missing
 const sessionSecret = resolveSessionSecret();
@@ -49,7 +49,7 @@ app.use("/public", express.static(path.join(__dirname, "public")));
 const CSRF_COOKIE_NAME = "_csrf";
 const CSRF_COOKIE_OPTIONS = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
+  secure: isProduction(),
   sameSite: "strict",
   maxAge: 24 * 60 * 60 * 1000, // 24 hours
 };
@@ -105,14 +105,17 @@ app.use(function (req, res, next) {
 
 // Error handler
 app.use(function (err, req, res, next) {
-  // Only expose error details in development
-  const isDev = req.app.get("env") === "development";
+  // Only expose error details when NODE_ENV is explicitly "development"
+  // (Express treats an unset NODE_ENV as development, so check it directly)
+  const isDev = process.env.NODE_ENV === "development";
+  const status = err.status || 500;
 
-  res.locals.message = err.message;
+  res.locals.message = isDev || status < 500 ? err.message : "Something went wrong.";
   res.locals.error = isDev ? err : {};
   res.locals.showStack = isDev;
+  res.locals.status = status;
 
-  res.status(err.status || 500);
+  res.status(status);
   res.render("error", { title: "Error" });
 });
 
