@@ -1,6 +1,12 @@
 #!/usr/bin/env node
 
 /**
+ * Load environment variables from application/.env (if present).
+ */
+
+require('dotenv').config({ path: require('path').join(__dirname, '..', '.env'), quiet: true });
+
+/**
  * Module dependencies.
  */
 
