@@ -7,6 +7,7 @@ const cookieParser = require("cookie-parser");
 const logger = require("morgan");
 const exphbs = require("express-handlebars");
 const createError = require("http-errors");
+const { rateLimit } = require("express-rate-limit");
 
 // Import routes
 const indexRouter = require("./routes/index");
@@ -84,6 +85,26 @@ const validateCsrf = (req, res, next) => {
   }
   next();
 };
+
+// Rate limit login and registration attempts per client IP (POST only)
+function authRateLimiter(windowMs, limit) {
+  return rateLimit({
+    windowMs,
+    limit,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    skip: (req) => req.method !== "POST",
+    handler: (req, res) => {
+      res.status(429).render("error", {
+        title: "Error",
+        status: 429,
+        message: "Too many attempts. Please wait a few minutes and try again.",
+      });
+    },
+  });
+}
+app.use("/users/login", authRateLimiter(15 * 60 * 1000, 20));
+app.use("/users/register", authRateLimiter(60 * 60 * 1000, 20));
 
 // Apply CSRF validation to state-changing routes
 app.use("/users/register", validateCsrf);
