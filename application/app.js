@@ -101,7 +101,7 @@ app.use((req, res, next) => {
 const validateCsrf = (req, res, next) => {
   if (req.method === "POST") {
     const cookieToken = req.cookies[CSRF_COOKIE_NAME];
-    const bodyToken = req.body._csrf;
+    const bodyToken = req.body ? req.body._csrf : undefined;
 
     if (!cookieToken || !bodyToken || cookieToken !== bodyToken) {
       return res.status(403).render("error", {

@@ -126,6 +126,13 @@ test("login POST requires a matching CSRF token", async () => {
   assert.equal(queryCalls.length, 0);
 });
 
+test("state-changing POSTs without a body are rejected as CSRF failures", async () => {
+  for (const path of ["/users/login", "/users/logout", "/posts/create", "/posts/1/comments"]) {
+    const response = await request(app).post(path).expect(403);
+    assert.match(response.text, /Invalid CSRF token/);
+  }
+});
+
 test("successful login authenticates creation and stores raw text with the user id", async () => {
   const { agent, token } = await loginAgent();
   await agent.get("/posts/create").expect(200);
