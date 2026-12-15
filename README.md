@@ -102,9 +102,9 @@ MYSQLPORT=3306
    - Railway automatically sets up the database and environment variables
 
 4. **Configure Environment Variables**
-   Railway auto-configures most variables. Add these if needed:
+   Railway auto-configures the MySQL variables. Add a session secret (the app refuses to start in production without one):
    ```
-   NODE_ENV=production
+   SESSION_SECRET=<output of: openssl rand -hex 32>
    ```
 
 5. **Deploy**
@@ -125,6 +125,7 @@ MYSQLPORT=3306
 | `MYSQLDATABASE` | Database name |
 | `MYSQLPORT` | MySQL port |
 | `PORT` | Web server port |
+| `SESSION_SECRET` | Signs the login session cookie; set it yourself (not auto-configured) |
 
 ## Screenshots
 

@@ -14,7 +14,11 @@ const usersRouter = require("./routes/users");
 const postsRouter = require("./routes/posts");
 
 // Import middleware
-const { requireAuth } = require("./middleware/auth");
+const { requireAuth, loadUser } = require("./middleware/auth");
+const { resolveSessionSecret } = require("./helpers/session");
+
+// Fails closed (throws) in production when SESSION_SECRET is missing
+const sessionSecret = resolveSessionSecret();
 
 const app = express();
 
@@ -35,7 +39,8 @@ app.set("view engine", "hbs");
 app.use(logger("dev"));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
-app.use(cookieParser());
+app.use(cookieParser(sessionSecret));
+app.use(loadUser);
 
 // Static files
 app.use("/public", express.static(path.join(__dirname, "public")));

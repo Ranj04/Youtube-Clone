@@ -5,6 +5,7 @@ const router = express.Router();
 const validator = require("validator");
 const db = require("../helpers/db");
 const PostError = require("../helpers/error/PostError");
+const { requireAuth } = require("../middleware/auth");
 
 // Allowed video embed domains for security
 const ALLOWED_VIDEO_DOMAINS = [
@@ -39,7 +40,7 @@ router.get("/", async function (req, res, next) {
     res.render("posts", {
       title: "Videos",
       posts,
-      username: req.cookies.username,
+      username: req.user ? req.user.username : null,
     });
   } catch (error) {
     // If database is not ready, still render the page with empty posts
@@ -47,20 +48,17 @@ router.get("/", async function (req, res, next) {
     res.render("posts", {
       title: "Videos",
       posts: [],
-      username: req.cookies.username,
+      username: req.user ? req.user.username : null,
       dbError: true,
     });
   }
 });
 
 // GET create post page
-router.get("/create", function (req, res, next) {
-  if (!req.cookies.userId) {
-    return res.redirect("/users/login");
-  }
+router.get("/create", requireAuth, function (req, res, next) {
   res.render("create-post", {
     title: "Post Video",
-    username: req.cookies.username,
+    username: req.user ? req.user.username : null,
     csrfToken: req.csrfToken ? req.csrfToken() : "",
   });
 });
@@ -68,7 +66,7 @@ router.get("/create", function (req, res, next) {
 // POST create new post
 router.post("/create", async function (req, res, next) {
   try {
-    if (!req.cookies.userId) {
+    if (!req.user) {
       throw new PostError("You must be logged in to post", "/users/login", 401);
     }
 
@@ -103,7 +101,7 @@ router.post("/create", async function (req, res, next) {
 
     const [result] = await db.query(
       "INSERT INTO Posts (user_id, title, video_url, description) VALUES (?, ?, ?, ?)",
-      [req.cookies.userId, sanitizedTitle, video_url, sanitizedDescription]
+      [req.user.id, sanitizedTitle, video_url, sanitizedDescription]
     );
 
     res.redirect(`/posts/${result.insertId}`);
@@ -165,8 +163,8 @@ router.get("/:id", async function (req, res, next) {
       title: posts[0].title,
       post: posts[0],
       comments,
-      username: req.cookies.username,
-      userId: req.cookies.userId,
+      username: req.user ? req.user.username : null,
+      userId: req.user ? req.user.id : null,
       csrfToken: req.csrfToken ? req.csrfToken() : "",
     });
   } catch (error) {
@@ -194,7 +192,7 @@ router.get("/:id", async function (req, res, next) {
 // POST add comment to post
 router.post("/:id/comments", async function (req, res, next) {
   try {
-    if (!req.cookies.userId) {
+    if (!req.user) {
       throw new PostError("You must be logged in to comment", "/users/login", 401);
     }
 
@@ -225,7 +223,7 @@ router.post("/:id/comments", async function (req, res, next) {
 
     await db.query(
       "INSERT INTO Comments (user_id, post_id, comment_text) VALUES (?, ?, ?)",
-      [req.cookies.userId, postId, sanitizedComment]
+      [req.user.id, postId, sanitizedComment]
     );
 
     res.redirect(`/posts/${postId}`);

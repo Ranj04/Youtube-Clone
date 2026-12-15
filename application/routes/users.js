@@ -6,16 +6,9 @@ const bcrypt = require("bcrypt");
 const validator = require("validator");
 const db = require("../helpers/db");
 const UserError = require("../helpers/error/UserError");
+const { setSession, clearSession } = require("../helpers/session");
 
 const SALT_ROUNDS = 12;
-
-// Cookie options for security
-const cookieOptions = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "strict",
-  maxAge: 24 * 60 * 60 * 1000, // 24 hours
-};
 
 // GET users listing
 router.get("/", function (req, res, next) {
@@ -143,9 +136,8 @@ router.post("/login", async function (req, res, next) {
       throw new UserError("Invalid username or password", "/users/login", 401);
     }
 
-    // Set secure cookies
-    res.cookie("userId", users[0].id, cookieOptions);
-    res.cookie("username", users[0].username, cookieOptions);
+    // Start a signed session
+    setSession(res, users[0]);
 
     res.redirect("/");
   } catch (error) {
@@ -172,8 +164,7 @@ router.post("/login", async function (req, res, next) {
 
 // GET logout
 router.get("/logout", function (req, res, next) {
-  res.clearCookie("userId", cookieOptions);
-  res.clearCookie("username", cookieOptions);
+  clearSession(res);
   res.redirect("/");
 });
 

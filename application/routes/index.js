@@ -18,14 +18,14 @@ router.get("/", async function (req, res, next) {
     res.render("index", {
       title: "YouTube Clone",
       posts,
-      username: req.cookies.username,
+      username: req.user ? req.user.username : null,
     });
   } catch (error) {
     // If database is not ready, still render the page
     res.render("index", {
       title: "YouTube Clone",
       posts: [],
-      username: req.cookies.username,
+      username: req.user ? req.user.username : null,
     });
   }
 });
