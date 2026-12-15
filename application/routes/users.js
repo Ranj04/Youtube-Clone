@@ -81,21 +81,25 @@ router.post("/register", async function (req, res, next) {
     res.redirect("/users/login?registered=true");
   } catch (error) {
     if (error instanceof UserError) {
-      res.status(error.getStatus()).render("error", {
+      const status = error.getStatus();
+      res.status(status).render("error", {
         title: "Error",
         message: error.getMessage(),
+        status,
       });
     } else if (error.code === "ECONNREFUSED" || error.code === "ER_ACCESS_DENIED_ERROR" || error.code === "ENOTFOUND") {
       console.error("Database connection error:", error.message);
       res.status(503).render("error", {
         title: "Error",
         message: "Unable to connect to the database. Please try again later.",
+        status: 503,
       });
     } else {
       console.error("Registration error:", error.message);
       res.status(500).render("error", {
         title: "Error",
         message: "An error occurred during registration. Please try again.",
+        status: 500,
       });
     }
   }
@@ -142,21 +146,25 @@ router.post("/login", async function (req, res, next) {
     res.redirect("/");
   } catch (error) {
     if (error instanceof UserError) {
-      res.status(error.getStatus()).render("error", {
+      const status = error.getStatus();
+      res.status(status).render("error", {
         title: "Error",
         message: error.getMessage(),
+        status,
       });
     } else if (error.code === "ECONNREFUSED" || error.code === "ER_ACCESS_DENIED_ERROR" || error.code === "ENOTFOUND") {
       console.error("Database connection error:", error.message);
       res.status(503).render("error", {
         title: "Error",
         message: "Unable to connect to the database. Please try again later.",
+        status: 503,
       });
     } else {
       console.error("Login error:", error.message);
       res.status(500).render("error", {
         title: "Error",
         message: "An error occurred during login. Please try again.",
+        status: 500,
       });
     }
   }

@@ -1,7 +1,7 @@
 <div class="error-page">
   <h1>{{#if message}}{{message}}{{else}}Something went wrong{{/if}}</h1>
-  {{#if error.status}}
-    <h2>Error {{error.status}}</h2>
+  {{#if status}}
+    <h2>Error {{status}}</h2>
   {{/if}}
   {{#if showStack}}
     <pre class="error-stack">{{error.stack}}</pre>

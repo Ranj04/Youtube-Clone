@@ -107,21 +107,25 @@ router.post("/create", async function (req, res, next) {
     res.redirect(`/posts/${result.insertId}`);
   } catch (error) {
     if (error instanceof PostError) {
-      res.status(error.getStatus()).render("error", {
+      const status = error.getStatus();
+      res.status(status).render("error", {
         title: "Error",
         message: error.getMessage(),
+        status,
       });
     } else if (error.code === "ECONNREFUSED" || error.code === "ER_ACCESS_DENIED_ERROR" || error.code === "ENOTFOUND") {
       console.error("Database connection error:", error.message);
       res.status(503).render("error", {
         title: "Error",
         message: "Unable to connect to the database. Please try again later.",
+        status: 503,
       });
     } else {
       console.error("Post creation error:", error.message);
       res.status(500).render("error", {
         title: "Error",
         message: "An error occurred while creating the video. Please try again.",
+        status: 500,
       });
     }
   }
@@ -169,21 +173,25 @@ router.get("/:id", async function (req, res, next) {
     });
   } catch (error) {
     if (error instanceof PostError) {
-      res.status(error.getStatus()).render("error", {
+      const status = error.getStatus();
+      res.status(status).render("error", {
         title: "Error",
         message: error.getMessage(),
+        status,
       });
     } else if (error.code === "ECONNREFUSED" || error.code === "ER_ACCESS_DENIED_ERROR" || error.code === "ENOTFOUND") {
       console.error("Database connection error:", error.message);
       res.status(503).render("error", {
         title: "Error",
         message: "Unable to connect to the database. Please try again later.",
+        status: 503,
       });
     } else {
       console.error("View post error:", error.message);
       res.status(500).render("error", {
         title: "Error",
         message: "An error occurred while loading the video. Please try again.",
+        status: 500,
       });
     }
   }
@@ -229,21 +237,25 @@ router.post("/:id/comments", async function (req, res, next) {
     res.redirect(`/posts/${postId}`);
   } catch (error) {
     if (error instanceof PostError) {
-      res.status(error.getStatus()).render("error", {
+      const status = error.getStatus();
+      res.status(status).render("error", {
         title: "Error",
         message: error.getMessage(),
+        status,
       });
     } else if (error.code === "ECONNREFUSED" || error.code === "ER_ACCESS_DENIED_ERROR" || error.code === "ENOTFOUND") {
       console.error("Database connection error:", error.message);
       res.status(503).render("error", {
         title: "Error",
         message: "Unable to connect to the database. Please try again later.",
+        status: 503,
       });
     } else {
       console.error("Comment error:", error.message);
       res.status(500).render("error", {
         title: "Error",
         message: "An error occurred while posting your comment. Please try again.",
+        status: 500,
       });
     }
   }
