@@ -8,6 +8,7 @@ const logger = require("morgan");
 const exphbs = require("express-handlebars");
 const createError = require("http-errors");
 const { rateLimit } = require("express-rate-limit");
+const helmet = require("helmet");
 
 // Import routes
 const indexRouter = require("./routes/index");
@@ -35,6 +36,32 @@ const hbs = exphbs.create({
 app.engine("hbs", hbs.engine);
 app.set("views", path.join(__dirname, "views"));
 app.set("view engine", "hbs");
+
+// Security headers. frame-src must match the video hosts allowed in routes/posts.js.
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "https://fonts.googleapis.com"],
+        fontSrc: ["'self'", "https://fonts.gstatic.com"],
+        imgSrc: ["'self'", "data:"],
+        frameSrc: [
+          "https://www.youtube.com",
+          "https://youtube.com",
+          "https://www.youtube-nocookie.com",
+          "https://player.vimeo.com",
+          "https://www.dailymotion.com",
+        ],
+        formAction: ["'self'"],
+        upgradeInsecureRequests: isProduction() ? [] : null,
+      },
+    },
+    // YouTube embeds fail without a Referer header, so don't use "no-referrer"
+    referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+  })
+);
 
 // Middleware
 app.use(logger("dev"));
