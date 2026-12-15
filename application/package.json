@@ -26,5 +26,10 @@
   },
   "devDependencies": {
     "nodemon": "^3.0.2"
+  },
+  "overrides": {
+    "express-handlebars": {
+      "glob": "^15.0.5"
+    }
   }
 }
