@@ -19,7 +19,7 @@ A full-stack video sharing web application built with Node.js and Express.
 
 **Frontend**
 - HTML5 / CSS3
-- Vanilla JavaScript
+- Server-rendered Handlebars views (the Express app ships no client-side JavaScript)
 - Responsive grid layouts
 
 ## Getting Started
@@ -38,6 +38,9 @@ cd Youtube-Clone/application
 # Install dependencies
 npm install
 
+# Configure the database connection (see below)
+cp .env.example .env
+
 # Set up the database
 npm run builddb
 
@@ -49,12 +52,7 @@ The app runs at `http://localhost:3000`
 
 ### Database Configuration
 
-Configure your database using environment variables. Copy the example file:
-```bash
-cp application/.env.example application/.env
-```
-
-Edit `.env` with your MySQL credentials:
+The server and `npm run builddb` load `application/.env` automatically (via dotenv). Edit it with your MySQL credentials:
 ```
 MYSQLHOST=localhost
 MYSQLUSER=root
@@ -62,6 +60,8 @@ MYSQLPASSWORD=your_password
 MYSQLDATABASE=youtube_clone
 MYSQLPORT=3306
 ```
+
+`SESSION_SECRET` signs the login cookie. It can stay empty for local development (a random secret is used and sessions reset on restart). In production (`NODE_ENV=production` or on Railway) the app refuses to start unless it is set to at least 32 characters, e.g. the output of `openssl rand -hex 32`.
 
 ## Project Structure
 
@@ -76,17 +76,15 @@ MYSQLPORT=3306
 │   │   ├── users.js        # Auth routes
 │   │   └── posts.js        # Video & comment routes
 │   ├── views/              # Handlebars templates
-│   ├── helpers/            # Database & error utilities
-│   └── public/             # Static assets (CSS, JS)
-├── index.html              # Static landing page
-└── styles.css              # Main stylesheet
+│   ├── middleware/         # Session/auth middleware
+│   ├── helpers/            # Database, session & error utilities
+│   └── public/             # Static assets served at /public
+└── *.html, styles.css, validation.js, fetchPhotos.js
+                            # Earlier static course-assignment pages
+                            # (not served by the Express app)
 ```
 
 ## Deploy to Railway
-
-### One-Click Deploy
-
-[![Deploy on Railway](https://railway.app/button.svg)](https://railway.app/template/youtube-clone)
 
 ### Manual Deployment
 
