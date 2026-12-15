@@ -323,3 +323,20 @@ test("GET logout preserves the session while CSRF-protected POST logout clears i
     .expect(302)
     .expect("Location", "/users/login");
 });
+
+// Keep this test last: it exhausts the shared login rate limiter.
+test("login attempts with a valid CSRF token are rate limited per IP", async () => {
+  const agent = request.agent(app);
+  const page = await agent.get("/users/login").expect(200);
+  const token = csrfToken(page);
+  const statuses = [];
+  for (let i = 0; i < 25; i++) {
+    const response = await agent
+      .post("/users/login")
+      .type("form")
+      .send({ _csrf: token, username: "nobody", password: "WrongPass1" });
+    statuses.push(response.status);
+  }
+  assert.ok(statuses.includes(401), "early attempts reach the login handler");
+  assert.equal(statuses.at(-1), 429, "later attempts are rejected with 429");
+});

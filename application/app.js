@@ -114,6 +114,14 @@ const validateCsrf = (req, res, next) => {
   next();
 };
 
+// Apply CSRF validation to state-changing routes (before rate limiting, so
+// tokenless cross-site POSTs cannot use up a client's login attempts)
+app.use("/users/register", validateCsrf);
+app.use("/users/login", validateCsrf);
+app.use("/users/logout", validateCsrf);
+app.use("/posts/create", validateCsrf);
+app.use("/posts/:id/comments", validateCsrf);
+
 // Rate limit login and registration attempts per client IP (POST only)
 function authRateLimiter(windowMs, limit) {
   return rateLimit({
@@ -133,13 +141,6 @@ function authRateLimiter(windowMs, limit) {
 }
 app.use("/users/login", authRateLimiter(15 * 60 * 1000, 20));
 app.use("/users/register", authRateLimiter(60 * 60 * 1000, 20));
-
-// Apply CSRF validation to state-changing routes
-app.use("/users/register", validateCsrf);
-app.use("/users/login", validateCsrf);
-app.use("/users/logout", validateCsrf);
-app.use("/posts/create", validateCsrf);
-app.use("/posts/:id/comments", validateCsrf);
 
 // Make auth middleware available
 app.set("requireAuth", requireAuth);
