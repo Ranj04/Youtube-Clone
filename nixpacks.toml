@@ -2,7 +2,9 @@
 NODE_ENV = "production"
 
 [phases.setup]
-nixPkgs = ["nodejs_20"]
+nixPkgs = ["nodejs_26"]
+# nixos-26.11 channel commit; nixpacks' default nixpkgs pin has no nodejs_26
+nixpkgsArchive = "58ac2f0e900fb9d4929b18f4e4c5864aeabeb978"
 
 [phases.install]
 cmds = ["npm install", "cd application && npm install"]

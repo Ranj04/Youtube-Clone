@@ -25,7 +25,7 @@ A full-stack video sharing web application built with Node.js and Express.
 ## Getting Started
 
 ### Prerequisites
-- Node.js (v20+)
+- Node.js (v26+)
 - MySQL (v8.0+)
 
 ### Installation
