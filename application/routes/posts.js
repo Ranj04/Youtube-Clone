@@ -76,9 +76,9 @@ router.post("/create", async function (req, res, next) {
       throw new PostError("Title and video URL are required", "/posts/create", 400);
     }
 
-    // Sanitize inputs
-    const sanitizedTitle = validator.trim(validator.escape(title));
-    const sanitizedDescription = description ? validator.trim(validator.escape(description)) : "";
+    // Store raw text and rely on Handlebars' normal {{ }} output escaping.
+    const sanitizedTitle = validator.trim(title);
+    const sanitizedDescription = description ? validator.trim(description) : "";
 
     // Validate title length
     if (!validator.isLength(sanitizedTitle, { min: 1, max: 255 })) {

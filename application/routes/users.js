@@ -30,8 +30,8 @@ router.post("/register", async function (req, res, next) {
       throw new UserError("All fields are required", "/users/register", 400);
     }
 
-    // Sanitize and validate inputs
-    const sanitizedUsername = validator.trim(validator.escape(username));
+    // Store the validated username as raw text; Handlebars escapes it on output.
+    const sanitizedUsername = validator.trim(username);
     const sanitizedEmail = validator.normalizeEmail(email);
 
     if (!validator.isLength(sanitizedUsername, { min: 3, max: 50 })) {
@@ -120,8 +120,8 @@ router.post("/login", async function (req, res, next) {
       throw new UserError("Username and password are required", "/users/login", 400);
     }
 
-    // Sanitize username
-    const sanitizedUsername = validator.trim(validator.escape(username));
+    // Apply the same normalization used at registration.
+    const sanitizedUsername = validator.trim(username);
 
     // Get user with hashed password
     const [users] = await db.query(
