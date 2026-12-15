@@ -63,8 +63,9 @@ app.use((req, res, next) => {
     res.cookie(CSRF_COOKIE_NAME, token, CSRF_COOKIE_OPTIONS);
   }
 
-  // Attach token getter to request
+  // Attach token getter to request and expose it to every view (layout forms)
   req.csrfToken = () => token;
+  res.locals.csrfToken = token;
   next();
 });
 
@@ -87,6 +88,7 @@ const validateCsrf = (req, res, next) => {
 // Apply CSRF validation to state-changing routes
 app.use("/users/register", validateCsrf);
 app.use("/users/login", validateCsrf);
+app.use("/users/logout", validateCsrf);
 app.use("/posts/create", validateCsrf);
 app.use("/posts/:id/comments", validateCsrf);
 
