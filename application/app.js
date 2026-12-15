@@ -79,14 +79,15 @@ const CSRF_COOKIE_OPTIONS = {
   httpOnly: true,
   secure: isProduction(),
   sameSite: "strict",
+  signed: true, // signed with SESSION_SECRET so a sibling subdomain can't plant a known token
   maxAge: 24 * 60 * 60 * 1000, // 24 hours
 };
 
 // Generate CSRF token and set cookie
 app.use((req, res, next) => {
   // Generate token if not exists
-  let token = req.cookies[CSRF_COOKIE_NAME];
-  if (!token) {
+  let token = req.signedCookies[CSRF_COOKIE_NAME];
+  if (typeof token !== "string" || !token) {
     token = crypto.randomBytes(32).toString("hex");
     res.cookie(CSRF_COOKIE_NAME, token, CSRF_COOKIE_OPTIONS);
   }
@@ -100,10 +101,10 @@ app.use((req, res, next) => {
 // CSRF validation middleware for POST requests
 const validateCsrf = (req, res, next) => {
   if (req.method === "POST") {
-    const cookieToken = req.cookies[CSRF_COOKIE_NAME];
+    const cookieToken = req.signedCookies[CSRF_COOKIE_NAME];
     const bodyToken = req.body ? req.body._csrf : undefined;
 
-    if (!cookieToken || !bodyToken || cookieToken !== bodyToken) {
+    if (typeof cookieToken !== "string" || !cookieToken || cookieToken !== bodyToken) {
       return res.status(403).render("error", {
         title: "Error",
         message: "Invalid CSRF token. Please refresh the page and try again.",

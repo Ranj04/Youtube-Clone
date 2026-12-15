@@ -48,7 +48,10 @@ function csrfToken(response) {
     cookie.startsWith("_csrf=")
   );
   assert.ok(csrfCookie, "response should set a CSRF cookie");
-  return csrfCookie.slice("_csrf=".length).split(";")[0];
+  assert.match(csrfCookie, /^_csrf=s%3A/, "CSRF cookie should be signed");
+  const field = response.text.match(/name="_csrf" value="([^"]+)"/);
+  assert.ok(field, "page should embed the CSRF token in a form");
+  return field[1];
 }
 
 async function loginAgent() {
@@ -123,6 +126,16 @@ test("login POST requires a matching CSRF token", async () => {
     .expect(403);
 
   assert.match(response.text, /Invalid CSRF token/);
+  assert.equal(queryCalls.length, 0);
+});
+
+test("a forged unsigned CSRF cookie is rejected even when the body matches it", async () => {
+  await request(app)
+    .post("/users/login")
+    .set("Cookie", "_csrf=attacker-chosen-token")
+    .type("form")
+    .send({ _csrf: "attacker-chosen-token", username: "alice", password: PASSWORD })
+    .expect(403);
   assert.equal(queryCalls.length, 0);
 });
 
