@@ -170,8 +170,13 @@ router.post("/login", async function (req, res, next) {
   }
 });
 
-// GET logout
+// GET logout is safe and does not mutate the session.
 router.get("/logout", function (req, res, next) {
+  res.redirect("/");
+});
+
+// POST logout (protected by the app-level CSRF middleware)
+router.post("/logout", function (req, res, next) {
   clearSession(res);
   res.redirect("/");
 });

@@ -21,7 +21,12 @@
         <li><a href="/posts">Videos</a></li>
         {{#if username}}
           <li><a href="/posts/create">Post Video</a></li>
-          <li><a href="/users/logout">Logout ({{username}})</a></li>
+          <li>
+            <form class="nav-logout-form" method="POST" action="/users/logout">
+              <input type="hidden" name="_csrf" value="{{csrfToken}}">
+              <button class="nav-link-button" type="submit">Logout ({{username}})</button>
+            </form>
+          </li>
         {{else}}
           <li><a href="/users/login">Login</a></li>
           <li><a href="/users/register">Register</a></li>
