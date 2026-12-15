@@ -7,22 +7,79 @@ const db = require("../helpers/db");
 const PostError = require("../helpers/error/PostError");
 const { requireAuth } = require("../middleware/auth");
 
-// Allowed video embed domains for security
-const ALLOWED_VIDEO_DOMAINS = [
-  "www.youtube.com",
-  "youtube.com",
-  "www.youtube-nocookie.com",
-  "player.vimeo.com",
-  "www.dailymotion.com",
-];
+const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
+const VIMEO_ID = /^\d+$/;
+const DAILYMOTION_ID = /^[A-Za-z0-9]+$/;
 
-// Validate video URL is from allowed domains
+// Validate supported player URLs and return an iframe-safe canonical URL.
 function isValidVideoUrl(url) {
   try {
     const parsedUrl = new URL(url);
-    return ALLOWED_VIDEO_DOMAINS.includes(parsedUrl.hostname);
+    const host = parsedUrl.hostname.toLowerCase();
+
+    if (
+      parsedUrl.protocol !== "https:" ||
+      parsedUrl.port ||
+      parsedUrl.username ||
+      parsedUrl.password
+    ) {
+      return null;
+    }
+
+    if (host === "youtu.be") {
+      const match = parsedUrl.pathname.match(/^\/([^/]+)\/?$/);
+      return match && YOUTUBE_ID.test(match[1])
+        ? `https://www.youtube.com/embed/${match[1]}`
+        : null;
+    }
+
+    if (host === "youtube.com" || host === "www.youtube.com") {
+      if (parsedUrl.pathname === "/watch") {
+        const id = parsedUrl.searchParams.get("v");
+        return id && YOUTUBE_ID.test(id)
+          ? `https://www.youtube.com/embed/${id}`
+          : null;
+      }
+
+      const match = parsedUrl.pathname.match(/^\/(shorts|embed)\/([^/]+)\/?$/);
+      if (!match || !YOUTUBE_ID.test(match[2])) {
+        return null;
+      }
+      return match[1] === "shorts"
+        ? `https://www.youtube.com/embed/${match[2]}`
+        : url;
+    }
+
+    if (host === "youtube-nocookie.com" || host === "www.youtube-nocookie.com") {
+      const match = parsedUrl.pathname.match(/^\/embed\/([^/]+)\/?$/);
+      return match && YOUTUBE_ID.test(match[1]) ? url : null;
+    }
+
+    if (host === "vimeo.com" || host === "www.vimeo.com") {
+      const match = parsedUrl.pathname.match(/^\/(\d+)\/?$/);
+      return match && VIMEO_ID.test(match[1])
+        ? `https://player.vimeo.com/video/${match[1]}`
+        : null;
+    }
+
+    if (host === "player.vimeo.com") {
+      const match = parsedUrl.pathname.match(/^\/video\/(\d+)\/?$/);
+      return match && VIMEO_ID.test(match[1]) ? url : null;
+    }
+
+    if (host === "www.dailymotion.com") {
+      const match = parsedUrl.pathname.match(/^\/(video|embed\/video)\/([^/]+)\/?$/);
+      if (!match || !DAILYMOTION_ID.test(match[2])) {
+        return null;
+      }
+      return match[1] === "video"
+        ? `https://www.dailymotion.com/embed/video/${match[2]}`
+        : url;
+    }
+
+    return null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -79,6 +136,7 @@ router.post("/create", async function (req, res, next) {
     // Store raw text and rely on Handlebars' normal {{ }} output escaping.
     const sanitizedTitle = validator.trim(title);
     const sanitizedDescription = description ? validator.trim(description) : "";
+    const submittedVideoUrl = validator.trim(video_url);
 
     // Validate title length
     if (!validator.isLength(sanitizedTitle, { min: 1, max: 255 })) {
@@ -91,17 +149,18 @@ router.post("/create", async function (req, res, next) {
     }
 
     // Validate video URL
-    if (!validator.isURL(video_url, { protocols: ["https"], require_protocol: true })) {
+    if (!validator.isURL(submittedVideoUrl, { protocols: ["https"], require_protocol: true })) {
       throw new PostError("Please enter a valid HTTPS video URL", "/posts/create", 400);
     }
 
-    if (!isValidVideoUrl(video_url)) {
+    const normalizedVideoUrl = isValidVideoUrl(submittedVideoUrl);
+    if (!normalizedVideoUrl) {
       throw new PostError("Video URL must be from YouTube, Vimeo, or Dailymotion", "/posts/create", 400);
     }
 
     const [result] = await db.query(
       "INSERT INTO Posts (user_id, title, video_url, description) VALUES (?, ?, ?, ?)",
-      [req.user.id, sanitizedTitle, video_url, sanitizedDescription]
+      [req.user.id, sanitizedTitle, normalizedVideoUrl, sanitizedDescription]
     );
 
     res.redirect(`/posts/${result.insertId}`);
