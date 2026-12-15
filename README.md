@@ -63,6 +63,15 @@ MYSQLPORT=3306
 
 `SESSION_SECRET` signs the login cookie. It can stay empty for local development (a random secret is used and sessions reset on restart). In production (`NODE_ENV=production` or on Railway) the app refuses to start unless it is set to at least 32 characters, e.g. the output of `openssl rand -hex 32`.
 
+### Tests
+
+```bash
+cd application
+npm test
+```
+
+The tests use `node:test` and `supertest` with a mocked database, so they don't need MySQL.
+
 ## Project Structure
 
 ```
