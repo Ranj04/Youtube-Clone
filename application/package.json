@@ -30,6 +30,9 @@
   "overrides": {
     "express-handlebars": {
       "glob": "^15.0.5"
+    },
+    "nodemon": {
+      "minimatch": "^11.0.13"
     }
   }
 }
